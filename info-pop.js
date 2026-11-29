@@ -167,6 +167,58 @@ function monsterInfoHTML(m, live) {
     <div class="ip-note">${reward}</div>`;
 }
 
+// The [?] on the battle screen: the element wheel and what every status effect does.
+// The wheel is drawn from ELEMENTS (each one's "beats"), so it always matches the real rules.
+function elementWheelHTML() {
+  const n = ELEMENTS.length, R = 38; // radius in % of the box
+  const pt = i => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    return { x: 50 + R * Math.cos(a), y: 50 + R * Math.sin(a) };
+  };
+  // Put the elements around the circle in "beats" order, so every arrow goes to the next one.
+  const order = [ELEMENTS[0]];
+  while (order.length < n) order.push(elementById[order[order.length - 1].beats]);
+  const arrows = order.map((e, i) => {
+    const a = pt(i), b = pt((i + 1) % n);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), cut = 16 / len; // stop short of the icons
+    return `<line x1="${(a.x + dx * cut).toFixed(1)}" y1="${(a.y + dy * cut).toFixed(1)}" x2="${(b.x - dx * cut).toFixed(1)}" y2="${(b.y - dy * cut).toFixed(1)}" marker-end="url(#ew-head)"/>`;
+  }).join("");
+  const icons = order.map((e, i) => {
+    const p = pt(i);
+    return `<span class="ew-el el-${e.id}" style="left:${p.x}%;top:${p.y}%" title="${e.name} beats ${elementById[e.beats].name}" aria-label="${e.name}">${e.icon}</span>`;
+  }).join("");
+  return `<div class="ew-wheel" role="img" aria-label="${order.map(e => `${e.name} beats ${elementById[e.beats].name}`).join(", ")}">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><marker id="ew-head" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+      ${arrows}
+    </svg>${icons}</div>`;
+}
+
+function battleHelpHTML() {
+  const cause = {};
+  for (const [el, st] of Object.entries(ELEMENT_STATUS)) cause[st] = `${elementById[el].icon} ${elementById[el].name} skills and monsters`;
+  cause.weaken = "Earth's Stone Skin skill and boss war cries";
+  cause.stun = `${cause.stun}, and heavy attacks`;
+  cause.bleed = `Monster attacks from danger level ${BLEED.fromTier} (${Math.round(BLEED.perStack * 100)}% of max HP per stack)`;
+  cause.steady = "Comes right after a freeze or stun ends";
+  const order = ["burn", "poison", "bleed", "frozen", "stun", "shock", "weaken", "steady"];
+  const rows = order.filter(id => STATUS[id]).map(id => {
+    const st = STATUS[id];
+    return `<div class="bh-st"><span class="bh-ic">${st.icon}</span><div><b>${st.name}</b> <span class="ip-dim">${st.turns} turn${st.turns > 1 ? "s" : ""}</span><br>${st.desc}<br><span class="ip-dim">From: ${cause[id]}</span></div></div>`;
+  }).join("");
+  return `
+    <div class="ip-name bh-title">Battle guide</div>
+    <div class="ip-sub">Elements</div>
+    ${elementWheelHTML()}
+    <div class="ip-note">Each arrow points at the element it beats.<br>
+      With the arrow: <b class="ip-good">Super effective</b> ×${WEAK_HIT} damage.<br>
+      Against the arrow: <b class="ip-bad">Not very effective</b> ×${RESISTED_HIT} damage.<br>
+      Your sword and your armor have no element, so plain attacks are always normal.</div>
+    <div class="ip-sub">Status effects</div>
+    <div class="bh-list">${rows}</div>
+    <div class="ip-foot">Monsters can't get the status of their own element. Status icons sit under each HP bar with the turns left.</div>`;
+}
+
 // Works out the window's content from its key. Returns "" if the thing is gone.
 function infoHTML(key, level) {
   const [kind, id] = key.split(":");
@@ -178,6 +230,7 @@ function infoHTML(key, level) {
   if (kind === "boss") return TIERS[Number(id) - 1] ? monsterInfoHTML(bossMonster(Number(id)), false) : "";
   if (kind === "best") return bestiaryInfoHTML(id);
   if (kind === "foe") return state.battle ? monsterInfoHTML(state.battle.monster, !!ipBattle()) : "";
+  if (kind === "battlehelp") return battleHelpHTML();
   return "";
 }
 
