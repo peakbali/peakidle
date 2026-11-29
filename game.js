@@ -1389,6 +1389,12 @@ function skipsTurn(side) {
 
 function damageMult(side) { return hasEffect(side, "weaken") ? STATUS.weaken.mult : 1; }
 
+// A floating "Super effective!" / "Not very effective…" over whoever got hit, when elements matter.
+function effectFx(side, mult) {
+  if (mult > 1) battleFx(side, "Super effective!", "super");
+  else if (mult < 1) battleFx(side, "Not very effective…", "weak");
+}
+
 function hitText(hit) {
   let msg = "";
   if (hit.crit) msg += " Critical hit!";
@@ -1416,6 +1422,7 @@ function heroAttack(extra = 1, label = "You hit") {
   b.monsterHp = Math.max(0, b.monsterHp - hit.damage);
   battleLog(`${label} ${m.name} for ${hit.damage}.${hitText(hit)}`);
   battleFx("monster", `-${hit.damage}${hit.crit ? "!" : ""}`, hit.crit ? "crit" : "hit");
+  effectFx("monster", hit.mult);
 }
 
 // Your turn. action: "attack", "catch", "flee", "skill0".."skill2", or "wait" (only while frozen or stunned).
@@ -1497,6 +1504,7 @@ function castSkill(sk, level, m) {
       b.monsterHp = Math.max(0, b.monsterHp - hit.damage);
       battleLog(`${sk.name} hits ${m.name} for ${hit.damage}.${hitText(hit)}`);
       battleFx("monster", `-${hit.damage}${hit.crit ? "!" : ""}`, hit.crit ? "crit" : "hit");
+      if (i === 0) effectFx("monster", hit.mult);
       if (sk.status && b.monsterHp > 0 && Math.random() < masteryChance(sk.chance, sk.status)) applyStatus("monster", sk.status, hit.damage);
     }
   }
@@ -1597,6 +1605,7 @@ function monsterResolve(reaction = null) {
         const notes = [reaction === "parry" && "parried", b.guarding && "guarded", hasEffect("monster", "weaken") && "weakened"].filter(Boolean).join(", ");
         battleLog(`${m.name} ${what} for ${hit.damage}${notes ? ` (${notes})` : ""}.`);
         battleFx("hero", `-${hit.damage}`, "hit");
+        effectFx("hero", hit.mult); // you have no element yet, so this stays quiet for now
         if (b.heroHp > 0 && reaction !== "parry" && !b.guarding) {
           if (p.status && Math.random() < p.chance) applyStatus("hero", p.status, hit.damage);
           if (heavy && Math.random() < BATTLE.heavyStunChance) applyStatus("hero", "stun");
@@ -2068,6 +2077,12 @@ function caughtBefore(m) {
 function caughtOrb(m) {
   const got = caughtBefore(m);
   return `<span class="caught-orb${got ? " got" : ""}" data-k="orb" title="${got ? "Already in your Bestiary" : "Not caught yet in this color"}">${pxIcon("cage")}</span>`;
+}
+
+// The same cage on the battle screen, next to the monster's name. Bosses count as caught once you caught one.
+function battleCage(m) {
+  const got = m.boss ? bossCaught(m.art) > 0 : caughtBefore(m);
+  return `<span class="caught-orb bt-cage${got ? " got" : ""}" title="${got ? "Already in your Bestiary" : "Not caught yet in this color"}">${pxIcon("cage")}</span>`;
 }
 
 function wireMonsterCard(card, m) {
@@ -2609,7 +2624,7 @@ function buildBattleScreen() {
     <div class="bt-wrap bt-tier-${m.tier}">
       <div class="bt-top">
         <span>${tier.icon} ${tier.name} · Danger level ${m.tier}</span>
-        <span class="num" data-k="turn"></span>
+        <span class="bt-top-r"><span class="num" data-k="turn"></span><button class="bt-help" type="button" data-info="battlehelp" aria-label="Elements and status effects" title="Elements and status effects">?</button></span>
       </div>
       <div class="bt-arena">
         <div class="bt-info foe" data-k="foeInfo"></div>
@@ -2656,7 +2671,7 @@ function renderBattle() {
   battlePart("turn").textContent = b.result ? "" : `Turn ${b.turn}`;
 
   battlePart("foeInfo").innerHTML = emo(`
-    <div class="row"><span class="name" data-info="foe">${m.name}<span class="info-i inline" aria-hidden="true">i</span>${m.boss ? ` <span class="tag boss-tag">Boss</span>` : ""}<span class="tag">Lv ${m.tier}</span></span>${elementTag(m.element)}</div>
+    <div class="row"><span class="name" data-info="foe">${m.name}<span class="info-i inline" aria-hidden="true">i</span>${m.boss ? ` <span class="tag boss-tag">Boss</span>` : ""}<span class="tag">Lv ${m.tier}</span></span><span class="bt-tags">${battleCage(m)}${elementTag(m.element)}</span></div>
     ${hpBar(b.monsterHp, m.stats.hp)}
     <div class="bt-status">${statusChips("monster")}${b.charging && !b.result ? `<span class="st st-heavy" title="Its next attack is a heavy one. Dodge it, or break it with Gust or Earthquake.">⚠️ Heavy</span>` : ""}</div>`);
 

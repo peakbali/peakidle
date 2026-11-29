@@ -2344,3 +2344,35 @@ body.in-battle #panel-adventure * { animation-play-state: paused !important; }
 .bs-boss-status { line-height: 1.1; }
 .bs-boss-status.ready { color: var(--accent-hi); }
 .bs-boss-status.got { color: var(--good); }
+
+/* ---------- Battle: catch cage, Super effective pop-ups, [?] guide ---------- */
+.bt-tags { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.caught-orb.bt-cage { position: static; display: inline-block; width: 20px; height: 20px; flex: none; }
+.caught-orb.bt-cage svg { width: 100%; height: 100%; display: block; }
+.bt-top-r { display: inline-flex; align-items: center; gap: 10px; }
+.bt-help {
+  width: 28px; height: 28px; min-height: 0; padding: 0; flex: none;
+  font-family: var(--px); font-size: 20px; line-height: 1; color: var(--accent-hi);
+}
+/* "Super effective!" floats lower than the damage number so the two don't cover each other. */
+.bt-pop.pop-super, .bt-pop.pop-weak { top: 52%; margin-left: 0 !important; font-size: 20px; z-index: 1; }
+.pop-super { color: #ffb43a; }
+.pop-weak  { color: #a9b4c2; font-size: 17px !important; }
+.bh-title { margin: 0 30px 2px 0; }
+.ew-wheel { position: relative; width: 190px; height: 190px; margin: 6px auto 4px; }
+.ew-wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ew-wheel line { stroke: var(--accent-hi); stroke-width: 2.4; stroke-linecap: round; }
+.ew-wheel marker path { fill: var(--accent-hi); }
+.ew-el {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 40px; height: 40px; display: grid; place-items: center;
+  background: #1d1713; box-shadow: 0 0 0 2px var(--outline), 0 0 0 4px currentColor;
+  font-size: 24px;
+}
+.ew-el .ti, .ew-el svg { width: 26px; height: 26px; }
+.bh-list { display: grid; gap: 3px; margin-top: 6px; }
+.bh-st { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; padding: 5px 6px; background: rgba(0, 0, 0, 0.26); }
+.bh-st b { color: var(--accent-hi); }
+.bh-ic { width: 22px; height: 22px; display: grid; place-items: center; font-size: 18px; }
+.bh-ic .ti, .bh-ic svg { width: 20px; height: 20px; }
+@media (max-width: 700px) { .bt-help { width: 26px; height: 26px; font-size: 18px; } }
